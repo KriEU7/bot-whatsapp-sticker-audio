@@ -11,17 +11,11 @@ A WhatsApp bot (built on [Baileys](https://github.com/WhiskeySockets/Baileys), n
 ### Requirements
 
 - **Node.js 20 or newer**
-- **ffmpeg** and **ffprobe** on your `PATH`, built with `libwebp` and `libopus`
 - A WhatsApp account on your phone, to link the bot as a device
 
-Install ffmpeg:
+You don't need to install ffmpeg: `npm install` downloads ffmpeg and ffprobe for your system (macOS, Linux, Windows) into `node_modules`, with the `libwebp_anim` and `libopus` encoders the bot needs. They are not stored in this repository.
 
-```bash
-# Debian / Ubuntu
-sudo apt install ffmpeg
-# macOS
-brew install ffmpeg
-```
+If the download fails, the bot falls back to the `ffmpeg` and `ffprobe` on your `PATH`. Those must include `libwebp` and `libopus` (on macOS use `brew install ffmpeg-full`, because Homebrew's plain `ffmpeg` may lack them). To use a specific build, set `FFMPEG_PATH` and `FFPROBE_PATH`.
 
 ### Installation
 
@@ -29,7 +23,7 @@ brew install ffmpeg
 git clone https://github.com/KriEU7/bot-whatsapp-sticker-audio.git
 cd bot-whatsapp-sticker-audio
 npm install
-npm test        # optional: checks that ffmpeg conversion works
+npm test        # optional: checks that the video conversion works
 ```
 
 ### Linking to WhatsApp
@@ -77,17 +71,11 @@ Un bot WhatsApp (basato su [Baileys](https://github.com/WhiskeySockets/Baileys),
 ### Requisiti
 
 - **Node.js 20 o superiore**
-- **ffmpeg** e **ffprobe** nel `PATH`, compilati con `libwebp` e `libopus`
 - Un account WhatsApp sul telefono, per collegare il bot come dispositivo
 
-Per installare ffmpeg:
+Non serve installare ffmpeg: `npm install` scarica ffmpeg e ffprobe per il tuo sistema (macOS, Linux, Windows) dentro `node_modules`, con gli encoder `libwebp_anim` e `libopus` che servono al bot. Non sono salvati in questa repository.
 
-```bash
-# Debian / Ubuntu
-sudo apt install ffmpeg
-# macOS
-brew install ffmpeg
-```
+Se il download non riesce, il bot usa `ffmpeg` e `ffprobe` del `PATH`. Devono avere `libwebp` e `libopus` (su macOS usa `brew install ffmpeg-full`, perché il semplice `ffmpeg` di Homebrew può non averli). Per usare una build precisa, imposta `FFMPEG_PATH` e `FFPROBE_PATH`.
 
 ### Installazione
 
@@ -95,7 +83,7 @@ brew install ffmpeg
 git clone https://github.com/KriEU7/bot-whatsapp-sticker-audio.git
 cd bot-whatsapp-sticker-audio
 npm install
-npm test        # facoltativo: controlla che la conversione con ffmpeg funzioni
+npm test        # facoltativo: controlla che la conversione dei video funzioni
 ```
 
 ### Collegamento a WhatsApp

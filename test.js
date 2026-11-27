@@ -4,13 +4,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { convert, parseAnswer } = require('./bot');
+const { convert, parseAnswer, FFMPEG, FFPROBE } = require('./bot');
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sticker-test-'));
   const video = path.join(dir, 'in.mp4');
   // Video 16:9 di 12 s con audio: verifica anche il taglio a 10 s e il riquadro 512x512.
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '12', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', video]);
+  execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '12', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', video]);
   const out = await convert(video, dir);
   assert.strictEqual(out.webp.toString('latin1', 0, 4), 'RIFF');
   assert.strictEqual(out.webp.toString('latin1', 8, 12), 'WEBP');
@@ -19,12 +19,12 @@ const { convert, parseAnswer } = require('./bot');
   assert.strictEqual(out.ogg.toString('latin1', 0, 4), 'OggS');
   assert.ok(out.ogg.includes('OpusHead'), 'audio non opus');
   assert.strictEqual(out.seconds, 12, 'non deve più tagliare a 10 s');
-  const dims = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'sticker.webp')]).toString().trim();
+  const dims = execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'sticker.webp')]).toString().trim();
   console.log('12 s:', out.webp.length, 'B,', out.side, 'px,', out.fps, 'fps, q', out.q, ', dims', dims);
 
   // Video lungo: deve stare in 1 MB abbassando fps/qualità/risoluzione, senza tagliare.
   const long = path.join(dir, 'lungo.mp4');
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '45', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', long]);
+  execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '45', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', long]);
   const lo = await convert(long, dir);
   assert.strictEqual(lo.seconds, 45);
   assert.ok(lo.webp.length <= 1_000_000, 'webp lungo > 1 MB');
@@ -63,7 +63,7 @@ const { convert, parseAnswer } = require('./bot');
   assert.ok(full.includes(a), 'Message.encode perde audioMessage');
 
   const mute = path.join(dir, 'muto.mp4');
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=10', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mute]);
+  execFileSync(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=10', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', mute]);
   await assert.rejects(convert(mute, dir), /non ha audio/);
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('OK');

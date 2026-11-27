@@ -8,6 +8,15 @@ const { promisify } = require('util');
 require('./fix-baileys'); // prima di caricare Baileys
 const baileys = require('baileys');
 const run = promisify(execFile);
+
+// ffmpeg e ffprobe: prima FFMPEG_PATH/FFPROBE_PATH, poi i binari scaricati da npm
+// (ffmpeg-static e @ffprobe-installer/ffprobe, hanno libwebp_anim e libopus anche su macOS), infine quelli nel PATH.
+function binary(envVar, pkg, pick, name) {
+  if (process.env[envVar]) return process.env[envVar];
+  try { return pick(require(pkg)) || name; } catch { return name; }
+}
+const FFMPEG = binary('FFMPEG_PATH', 'ffmpeg-static', (p) => p, 'ffmpeg');
+const FFPROBE = binary('FFPROBE_PATH', '@ffprobe-installer/ffprobe', (m) => m.path, 'ffprobe');
 const { proto } = baileys;
 
 // Baileys non conosce StickerMessage.audioMessage (campo 26 nel protocollo attuale di WhatsApp,
@@ -74,13 +83,13 @@ function addExif(webp, ogg) {
 }
 
 async function convert(input, dir, maxSeconds = MAX_SECONDS) {
-  const { stdout } = await run('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index:format=duration', '-of', 'json', input]);
+  const { stdout } = await run(FFPROBE, ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index:format=duration', '-of', 'json', input]);
   const probe = JSON.parse(stdout);
   if (!probe.streams || !probe.streams.length) throw new Error('il video non ha audio');
   const seconds = Math.min(maxSeconds, +probe.format.duration || maxSeconds);
 
   const oggPath = path.join(dir, 'audio.ogg');
-  await run('ffmpeg', ['-y', '-v', 'error', '-i', input, '-t', String(seconds), '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', oggPath]);
+  await run(FFMPEG, ['-y', '-v', 'error', '-i', input, '-t', String(seconds), '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', oggPath]);
   const ogg = fs.readFileSync(oggPath);
 
   const webpPath = path.join(dir, 'sticker.webp');
@@ -88,7 +97,7 @@ async function convert(input, dir, maxSeconds = MAX_SECONDS) {
   for (const side of SIDES) {
     for (const q of QUALITIES) {
       const vf = `fps=${fps},scale=${side}:${side}:force_original_aspect_ratio=decrease,format=rgba,pad=${side}:${side}:(ow-iw)/2:(oh-ih)/2:color=black@0`;
-      await run('ffmpeg', ['-y', '-v', 'error', '-i', input, '-t', String(seconds), '-an', '-vf', vf, '-c:v', 'libwebp_anim', '-loop', '0', '-lossless', '0', '-q:v', String(q), webpPath]);
+      await run(FFMPEG, ['-y', '-v', 'error', '-i', input, '-t', String(seconds), '-an', '-vf', vf, '-c:v', 'libwebp_anim', '-loop', '0', '-lossless', '0', '-q:v', String(q), webpPath]);
       const webp = addExif(fs.readFileSync(webpPath), ogg);
       if (webp.length <= MAX_BYTES) return { webp, ogg, side, fps, q, seconds: Math.max(1, Math.round(seconds)) };
     }
@@ -209,7 +218,7 @@ async function onAnswer(sock, m, text) {
   }
 }
 
-module.exports = { convert, addExif, parseAnswer };
+module.exports = { convert, addExif, parseAnswer, FFMPEG, FFPROBE };
 if (require.main === module) {
   // Senza NUMERO: collegamento con QR. Con NUMERO=39...: collegamento con codice di 8 caratteri.
   start((process.env.NUMERO || '').replace(/\D/g, ''));
