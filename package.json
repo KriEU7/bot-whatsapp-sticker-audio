@@ -1,0 +1,16 @@
+{
+  "name": "botwhatsapp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "bot.js",
+  "scripts": {
+    "test": "node test.js",
+    "start": "node bot.js"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "baileys": "^7.0.0-rc14",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
